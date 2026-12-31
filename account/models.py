@@ -297,9 +297,12 @@ class EmailAddress(models.Model):
     def validate_unique(self, exclude=None):
         super(EmailAddress, self).validate_unique(exclude=exclude)
 
+        if not settings.ACCOUNT_EMAIL_UNIQUE or (exclude and "email" in exclude):
+            return
         qs = EmailAddress.objects.filter(email__iexact=self.email)
-
-        if qs.exists() and settings.ACCOUNT_EMAIL_UNIQUE:
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        if qs.exists():
             raise forms.ValidationError({
                 "email": _("A user is registered with this email address."),
             })

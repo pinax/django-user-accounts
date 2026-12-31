@@ -23,3 +23,16 @@ class UniqueEmailAddressTestCase(TestCase):
             validation_error = True
 
         self.assertTrue(validation_error)
+
+    def test_existing_email_address_full_clean(self):
+        user = User.objects.create_user("user1", email="user1@example.com")
+        email_address = EmailAddress.objects.create(user=user, email="user1@example.com")
+
+        # Validating an existing instance must not match its own row.
+        email_address.full_clean()
+
+        # Changing it to another row's email (any case) still fails.
+        EmailAddress.objects.create(user=user, email="other@example.com")
+        email_address.email = "OTHER@example.com"
+        with self.assertRaises(ValidationError):
+            email_address.full_clean()
