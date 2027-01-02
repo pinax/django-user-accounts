@@ -451,3 +451,40 @@ class PasswordResetTokenViewTestCase(TestCase):
             reverse(settings.ACCOUNT_PASSWORD_RESET_REDIRECT_URL),
             fetch_redirect_response=False
         )
+
+
+class SettingsViewTestCase(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            "foo", email="foo@example.com", password="bar"
+        )
+        self.client.login(username="foo", password="bar")
+        self.url = reverse("account_settings")
+
+    def test_language_change_sets_cookie(self):
+        response = self.client.post(
+            self.url, {"email": "foo@example.com", "language": "fr"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.user.account.refresh_from_db()
+        self.assertEqual(self.user.account.language, "fr")
+        self.assertEqual(
+            response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "fr"
+        )
+
+    def test_empty_language_sets_no_cookie(self):
+        response = self.client.post(
+            self.url, {"email": "foo@example.com", "language": ""}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
+
+    def test_invalid_language_sets_no_cookie(self):
+        response = self.client.post(
+            self.url, {"email": "foo@example.com", "language": "xx-invalid"}
+        )
+        self.assertEqual(response.status_code, 200)
+        self.user.account.refresh_from_db()
+        self.assertNotEqual(self.user.account.language, "xx-invalid")
+        self.assertNotIn(settings.LANGUAGE_COOKIE_NAME, response.cookies)
